@@ -1,0 +1,10 @@
+﻿__pycache__/
+*.pyc
+.env
+*.db
+agent.db
+.venv/
+venv/
+credentials.json
+token.json
+notes/

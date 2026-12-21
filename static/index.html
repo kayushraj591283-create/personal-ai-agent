@@ -1,0 +1,470 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Personal AI Agent</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <style>
+    :root {
+      --bg: #0b1220;
+      --bg2: #0f172a;
+      --surface: #111827;
+      --surface2: #1f2937;
+      --border: #243042;
+      --text: #e5eefb;
+      --muted: #94a3b8;
+      --accent: #2563eb;
+      --accent2: #3b82f6;
+      --user: #1d4ed8;
+      --danger: #ef4444;
+      --ok: #10b981;
+      --shadow: 0 8px 24px rgba(0,0,0,.25);
+      --radius: 16px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif; }
+    body { min-height: 100dvh; }
+    .app {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      max-width: 860px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #0b1220 0%, #0f172a 100%);
+    }
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: calc(14px + var(--safe-top)) 16px 10px;
+      background: rgba(11, 18, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(36, 48, 66, 0.9);
+    }
+    .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .title { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: .2px; }
+    .badge { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); display:flex; align-items:center; justify-content:center; box-shadow: var(--shadow); flex: 0 0 auto; }
+    .badge svg { width: 20px; height: 20px; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .status { font-size: 12px; color: var(--muted); display:flex; align-items:center; gap:6px; white-space: nowrap; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 0 4px rgba(16,185,129,.12); }
+    .dot.err { background: var(--danger); box-shadow: 0 0 0 4px rgba(239,68,68,.12); }
+    .chips {
+      display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 2px; scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--border);
+      background: #121b2b;
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform .06s ease, background .15s ease, border-color .15s ease;
+      user-select: none;
+    }
+    .chip:hover { background: #172236; border-color: #35507a; }
+    .chip:active { transform: translateY(1px) scale(.99); }
+    .chip:disabled { opacity: .6; cursor: default; }
+
+    .chat {
+      flex: 1;
+      padding: 16px 14px 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      line-height: 1.42;
+      font-size: 15px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      border: 1px solid transparent;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(180deg, #2a63e8, #1f4fc0);
+      color: #f8fbff;
+      border-bottom-right-radius: 6px;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: #131c2b;
+      border-color: #223049;
+      color: var(--text);
+      border-bottom-left-radius: 6px;
+    }
+    .msg.meta {
+      align-self: center;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 4px 8px;
+      max-width: 100%;
+      text-align: center;
+    }
+    .typing {
+      display: none;
+      align-self: flex-start;
+      background: #131c2b;
+      border: 1px solid #223049;
+      color: var(--muted);
+      padding: 10px 14px;
+      border-radius: 16px;
+      border-bottom-left-radius: 6px;
+      font-size: 14px;
+    }
+    .typing.show { display: inline-flex; align-items: center; gap: 8px; }
+    .dots { display: inline-flex; gap: 4px; }
+    .dots span { width: 6px; height: 6px; border-radius: 50%; background: #7f93ad; animation: bounce 1.1s infinite; }
+    .dots span:nth-child(2){ animation-delay: .15s; }
+    .dots span:nth-child(3){ animation-delay: .3s; }
+    @keyframes bounce { 0%,80%,100%{ transform: translateY(0); opacity:.45 } 40%{ transform: translateY(-4px); opacity:1 } }
+
+    .composer-wrap {
+      position: sticky;
+      bottom: 0;
+      padding: 10px 12px calc(12px + var(--safe-bottom));
+      background: linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(11,18,32,0.95) 22%, rgba(11,18,32,1) 100%);
+    }
+    .composer {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      background: #101827;
+      border: 1px solid #26344b;
+      border-radius: 18px;
+      padding: 8px 8px 8px 14px;
+      box-shadow: var(--shadow);
+    }
+    .input {
+      flex: 1;
+      min-width: 0;
+      resize: none;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 15px;
+      line-height: 1.35;
+      padding: 10px 0;
+      max-height: 160px;
+    }
+    .input::placeholder { color: #7b8ba1; }
+    .send {
+      border: 0;
+      background: var(--accent);
+      color: white;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex: 0 0 auto;
+      transition: background .15s ease, transform .06s ease;
+    }
+    .send:hover { background: var(--accent2); }
+    .send:active { transform: translateY(1px); }
+    .send:disabled { opacity: .55; cursor: default; }
+    .send svg { width: 20px; height: 20px; fill: currentColor; }
+
+    .empty {
+      margin: auto;
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 10px;
+      max-width: 420px;
+    }
+    .empty h2 { color: var(--text); font-size: 20px; margin: 0 0 8px; }
+    .empty p { margin: 0; font-size: 14px; line-height: 1.5; }
+
+    @media (max-width: 520px) {
+      .msg { max-width: 92%; font-size: 15px; }
+      .title { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="title-row">
+        <div>
+          <div class="title">
+            <div class="badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                <path d="M8 10h.01M12 10h.01M16 10h.01" stroke-width="2.4"/>
+              </svg>
+            </div>
+            <span>Personal AI Agent</span>
+          </div>
+          <div class="sub">Fast chat for your day, notes, and goals</div>
+        </div>
+        <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">Ready</span></div>
+      </div>
+      <div class="chips" aria-label="Quick actions">
+        <button class="chip" id="chip-brief">☀️ Brief</button>
+        <button class="chip" id="chip-24h">⏱️ 24h</button>
+        <button class="chip" id="chip-insights">🧠 Insights</button>
+        <button class="chip" id="chip-quiz">📝 Quiz</button>
+        <button class="chip" id="chip-goal">🤖 Goal</button>
+      </div>
+    </header>
+
+    <main id="chat" class="chat" aria-live="polite">
+      <div id="emptyState" class="empty">
+        <h2>What do you want to do?</h2>
+        <p>Log an activity, get a 24h summary, ask for insights, or start a goal. Use the chips above for one-tap actions.</p>
+      </div>
+    </main>
+    <div id="typing" class="typing"><span>Agent is thinking</span><span class="dots" aria-hidden="true"><span></span><span></span><span></span></span></div>
+
+    <div class="composer-wrap">
+      <div class="composer">
+        <textarea id="input" class="input" rows="1" placeholder="Message your agent..." autocomplete="off" enterkeyhint="send"></textarea>
+        <button id="send" class="send" aria-label="Send">
+          <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'paa_chat_history_v1';
+    const PIN_KEY = 'paa_app_pin_v1';
+    const chatEl = document.getElementById('chat');
+    const inputEl = document.getElementById('input');
+    const sendBtn = document.getElementById('send');
+    const typingEl = document.getElementById('typing');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const emptyState = document.getElementById('emptyState');
+
+    let busy = false;
+
+    function getPin() {
+      return localStorage.getItem(PIN_KEY) || '';
+    }
+    function setPin(pin) {
+      if (pin) localStorage.setItem(PIN_KEY, pin);
+      else localStorage.removeItem(PIN_KEY);
+    }
+    async function ensurePin(forcePrompt = false) {
+      let pin = getPin();
+      if (!pin || forcePrompt) {
+        const entered = window.prompt(forcePrompt ? 'Enter app PIN:' : 'Enter app PIN (leave blank if not set):', pin || '');
+        if (entered === null) return pin;
+        pin = entered.trim();
+        if (pin) setPin(pin);
+      }
+      return pin;
+    }
+
+    function setStatus(state, text) {
+      statusDot.className = 'dot ' + (state || '');
+      statusText.textContent = text;
+    }
+
+    function loadHistory() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+      catch { return []; }
+    }
+    function saveHistory(items) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(-100))); } catch {}
+    }
+    function pushHistory(role, text) {
+      const items = loadHistory();
+      items.push({ role, text, ts: Date.now() });
+      saveHistory(items);
+    }
+    function clearEmpty() {
+      if (emptyState && emptyState.parentNode) emptyState.parentNode.removeChild(emptyState);
+    }
+
+    function addMessage(role, text, persist = true) {
+      clearEmpty();
+      const div = document.createElement('div');
+      div.className = 'msg ' + (role === 'user' ? 'user' : role === 'meta' ? 'meta' : 'bot');
+      div.textContent = text;
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      if (persist && (role === 'user' || role === 'bot')) pushHistory(role, text);
+      return div;
+    }
+
+    function showTyping(show) {
+      typingEl.classList.toggle('show', !!show);
+      if (show) chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function autoResize() {
+      inputEl.style.height = 'auto';
+      inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + 'px';
+    }
+
+    async function apiFetch(path, options = {}, retry = true) {
+      const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+      const pin = getPin();
+      if (pin) headers['X-App-Pin'] = pin;
+      const res = await fetch(path, Object.assign({}, options, { headers }));
+      if (res.status === 401 && retry) {
+        const newPin = await ensurePin(true);
+        if (newPin) return apiFetch(path, options, false);
+      }
+      const contentType = res.headers.get('content-type') || '';
+      const body = contentType.includes('application/json') ? await res.json().catch(() => ({})) : await res.text();
+      if (!res.ok) {
+        const detail = (body && body.detail) ? body.detail : (typeof body === 'string' ? body : 'Request failed');
+        throw new Error(detail || ('HTTP ' + res.status));
+      }
+      return body;
+    }
+
+    async function sendChat(message) {
+      const res = await apiFetch('/chat', { method: 'POST', body: JSON.stringify({ message }) });
+      return res.reply || '(no reply)';
+    }
+
+    async function callGoal(goal) {
+      const res = await apiFetch('/goal', { method: 'POST', body: JSON.stringify({ goal, max_steps: 6 }) });
+      if (res.status === 'ok') return res.summary || 'Goal completed.';
+      return res.message || JSON.stringify(res, null, 2);
+    }
+
+    async function handleSend(prefilled) {
+      const raw = (typeof prefilled === 'string' ? prefilled : inputEl.value);
+      const message = raw.trim();
+      if (!message || busy) return;
+
+      inputEl.value = '';
+      autoResize();
+      addMessage('user', message);
+      busy = true;
+      sendBtn.disabled = true;
+      setStatus('', 'Working...');
+      showTyping(true);
+      try {
+        let reply;
+        if (message.toLowerCase().startsWith('/goal ')) {
+          reply = await callGoal(message.slice(6).trim());
+        } else {
+          reply = await sendChat(message);
+        }
+        addMessage('bot', reply);
+        setStatus('ok', 'Ready');
+      } catch (err) {
+        addMessage('bot', 'Error: ' + (err.message || String(err)));
+        setStatus('err', 'Error');
+      } finally {
+        showTyping(false);
+        busy = false;
+        sendBtn.disabled = false;
+        inputEl.focus();
+      }
+    }
+
+    async function runQuick(label, fn) {
+      if (busy) return;
+      addMessage('meta', label);
+      busy = true;
+      sendBtn.disabled = true;
+      setStatus('', 'Working...');
+      showTyping(true);
+      try {
+        const reply = await fn();
+        addMessage('bot', reply);
+        setStatus('ok', 'Ready');
+      } catch (err) {
+        addMessage('bot', 'Error: ' + (err.message || String(err)));
+        setStatus('err', 'Error');
+      } finally {
+        showTyping(false);
+        busy = false;
+        sendBtn.disabled = false;
+      }
+    }
+
+    document.getElementById('chip-brief').addEventListener('click', () => {
+      runQuick('Quick action: Morning briefing', async () => {
+        const res = await apiFetch('/brief', { method: 'GET' });
+        return res.briefing || JSON.stringify(res, null, 2);
+      });
+    });
+    document.getElementById('chip-24h').addEventListener('click', () => {
+      runQuick('Quick action: 24-hour summary', async () => {
+        const res = await apiFetch('/api/24h', { method: 'GET' });
+        return res.summary || JSON.stringify(res, null, 2);
+      });
+    });
+    document.getElementById('chip-insights').addEventListener('click', () => {
+      runQuick('Quick action: ML insights', async () => {
+        const res = await apiFetch('/api/insights', { method: 'GET' });
+        return res.insights || JSON.stringify(res, null, 2);
+      });
+    });
+    document.getElementById('chip-quiz').addEventListener('click', () => {
+      runQuick('Quick action: Quiz me', async () => {
+        return await sendChat('Give me a quick spaced-repetition quiz question from my saved study notes');
+      });
+    });
+    document.getElementById('chip-goal').addEventListener('click', () => {
+      inputEl.value = '/goal ';
+      autoResize();
+      inputEl.focus();
+      inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
+    });
+
+    sendBtn.addEventListener('click', () => handleSend());
+    inputEl.addEventListener('input', autoResize);
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+
+    function restoreHistory() {
+      const items = loadHistory();
+      if (!items.length) return;
+      clearEmpty();
+      for (const item of items) {
+        if (!item || !item.text) continue;
+        const div = document.createElement('div');
+        div.className = 'msg ' + (item.role === 'user' ? 'user' : 'bot');
+        div.textContent = item.text;
+        chatEl.appendChild(div);
+      }
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    async function registerSW() {
+      if ('serviceWorker' in navigator) {
+        try { await navigator.serviceWorker.register('/sw.js'); } catch (e) { console.warn('SW registration failed', e); }
+      }
+    }
+
+    restoreHistory();
+    autoResize();
+    registerSW();
+    setStatus('ok', 'Ready');
+  </script>
+</body>
+</html>

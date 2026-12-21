@@ -1,0 +1,17 @@
+{
+  "name": "Personal AI Agent",
+  "short_name": "AI Agent",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "description": "Your personal AI agent for tracking, notes, and quick actions.",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
